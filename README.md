@@ -1,6 +1,6 @@
 # isaac-familysearch — genealogy research skills for Claude
 
-Ten **Agent Skills** that teach Claude how to do Brazilian, Portuguese and Italian
+Eleven **Agent Skills** that teach Claude how to do Brazilian, Portuguese and Italian
 genealogical research on FamilySearch and its partner archives: which URLs and APIs
 actually work, what a zero result does and does not prove, how to read a handwritten
 register page, and which edits silently fail to save.
@@ -20,7 +20,7 @@ session, and how to begin from what you already know rather than from a search b
 A folder with a `SKILL.md` inside. The file has YAML frontmatter (`name` and
 `description`) and then markdown instructions. Claude reads the descriptions of every
 enabled skill cheaply, and loads the full instructions only when a task matches — so
-having all ten on costs almost nothing until one is needed.
+having all eleven on costs almost nothing until one is needed.
 
 ### How to install them
 
@@ -95,6 +95,7 @@ control search rather than trusting a number that may be a year old.
 | `familysearch-catalog-and-images` | **Yes** — catalog → film → page → attach works for any filmed archive |
 | `familysearch-compiled-sources` | **Yes** — Digital Library, Genealogies and Cemeteries are global |
 | `familysearch-platform-api-reads` | **Yes** — the `/platform` API is global; the jurisdiction example is Brazilian |
+| `familysearch-bulk-maintenance` | **Yes** — the loop, merge and audit rules are global; the common-name stoplist is Portuguese |
 | `genealogy-research-audit` | **Yes** — the nine checks are country-agnostic |
 | `familysearch-ordinance-requests` | **Yes**, within the membership gate above |
 | `newspaperarchive-search` | **Mostly** — the URL grammar is general; NewspaperArchive's own holdings are strongest for the US |
@@ -126,6 +127,7 @@ Read this before starting genealogy work in this repo's domain.
 | Checking whether Ancestry, MyHeritage, Geneanet and the rest hold anything, without paying | `genealogy-partner-sites` |
 | Picking up prior research, writing a handoff, or stalled and unsure why | `genealogy-research-audit` |
 | Reserving ordinances for a list of ancestors | `familysearch-ordinance-requests` |
+| Work across hundreds of profiles: duplicate scans, hint review, bulk life sketches or notes, auditing an automated batch | `familysearch-bulk-maintenance` |
 
 If a session also has an older `familysearch-tree-operations` enabled, ignore it:
 `familysearch-tree-and-hints` is a strict superset and was removed from this repo to stop
@@ -163,6 +165,7 @@ CONTRIBUTING.md    how to add or change a skill
 Makefile           make check | make zips
 skills/
   brazilian-genealogy-search/SKILL.md
+  familysearch-bulk-maintenance/SKILL.md
   familysearch-catalog-and-images/SKILL.md
   familysearch-compiled-sources/SKILL.md
   familysearch-fulltext-sweep/SKILL.md
@@ -218,6 +221,9 @@ notice when a profile is edited, the places API for what a town was called (and 
 seat held its records) on a given date, and date standardizing before a vitals save. The
 traps: per-resource Accept headers, errors that live in the `Warning` header, `q.*` terms
 that score rather than filter. Human pace; stops on any 403, 429 or licence notice.
+
+### `familysearch-bulk-maintenance`
+*162 lines.* Long maintenance jobs run as detached loops inside the signed-in tab, with only one-line summaries coming back to the conversation. Covers duplicate scans via `/matches` with merge rules based on structure (shared spouse, shared child, same parents and dates), the spouse and child follow-up after every merge, hint review with an uncommon-surname test, bulk life sketches and notes uploaded as a file rather than retyped, and the audit duty that comes with automating writes. It includes two real batch errors and how they were caught and undone.
 
 ### `brazilian-genealogy-search`
 *237 lines.* Brazilian records specifically. Opens with the prime directive — never trust
