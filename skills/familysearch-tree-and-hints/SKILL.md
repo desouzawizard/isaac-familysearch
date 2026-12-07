@@ -133,6 +133,19 @@ The record-hints response gives `data.matches[]` with `personName`, `collectionT
 
 The research-suggestion text is not exposed by these endpoints; read it from the **Research Help** panel in the UI.
 
+
+### AI Research Assistant cards (home portal)
+The «AI Research Assistant» suggestions ("Possible spouse of…", "Possible child of…") come from
+`GET /service/match/ade/hints/ready-hints` (bearer token): `personId`, `header`,
+`newRelationships[] {name, relationship, sex}`, `sources[] {link, title, recordType}`.
+Treat each as a hint, and read the image:
+- One card proposed a «spouse» for an ancestor's mother. The record was the son's death
+  registration. The «spouse» was the **declarant** (the son's brother), and the «mother» was
+  the son's **late wife**; the index had made both of them his parents.
+- One card proposed parents from a death registration whose father's name had been
+  **corrected by court order in the margin**. The card used the uncorrected name.
+- «Ignore» hides the card; it can still be found under Research Help on the person's page.
+
 ## Reading a handwritten image
 
 1. Navigate to `<image-ark>?view=fullText`
