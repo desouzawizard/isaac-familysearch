@@ -238,7 +238,9 @@ terms on such a page mean nothing. Check `recordType`/`title` before treating a 
   drift) and test the pattern against all of them before using it. Worked example, covering 17
   recorded spellings of one Italian surname with no false positive on 23 unrelated surnames from
   the same registers:
-  `/p[aeou][sz]{1,2}[aeiou]r[ioeat]|p[aeu]sc[ae]r[it]|p[ae]p[ae]r[io]|p[ae]tteri|cassari|palceri/i`
+  `/\b(?:p[aeou][sz]{1,2}[aeiou]r[ioeat]|p[aeu]sc[ae]r[it]|p[ae]p[ae]r[io]|p[ae]tteri|cassari|palceri)/i`
+  The leading `\b` stops it matching inside a longer word (*Appassero*, *Compasseri*); the end is
+  left open so derived forms like *Passarinho* still match.
   ⛔ An earlier published version missed five spellings, including the one on the very act it was
   written to find. Every sweep run with it was a void negative.
 - **OCR splits words at line ends** ("Feli ciana", "Mo reira", "bap tisei"). Run the test a
