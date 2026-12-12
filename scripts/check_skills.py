@@ -32,6 +32,19 @@ LIVING = re.compile(
 PID = re.compile(r"(?<![:\-\w])([A-Z0-9]{4}-[A-Z0-9]{3,4})(?![\-\w])")
 ARK_CONTEXT = re.compile(r"\d:1:|groupIds|artifactArks|imageApids|\bDGS\b|\bapid\b", re.I)
 
+# Text that a past correction retired. If it reappears, a stale copy was pasted back.
+KNOWN_BAD = [
+    (re.compile(r"pas\{1,2\}\[ae\]r"), "the old Passeri surname regex (misses Papero, Pazeri and three more)"),
+    (re.compile(r"hyphen is (essential|required)", re.I), "the withdrawn FamilySearch hyphen rule"),
+    (re.compile(r"0\.65-scale"), "the hardcoded 0.65 screenshot ratio"),
+    (re.compile(r"^gg\*\*", re.M), "a stray 'gg' typo"),
+]
+# Skills that can change the tree must carry the hard-rules block.
+# Add a skill here when it starts editing the tree.
+WRITES_TREE = {"familysearch-tree-and-hints", "familysearch-bulk-maintenance",
+               "familysearch-catalog-and-images", "familysearch-ordinance-requests"}
+HARD_RULES = "Least-destructive governs"
+
 errors, warnings = [], []
 
 
@@ -112,6 +125,12 @@ def main():
 
         if not (body or "").strip():
             errors.append(f"{label}: SKILL.md has frontmatter but no instructions")
+
+        for rx, what in KNOWN_BAD:
+            if rx.search(text):
+                errors.append(f"{label}: contains {what}")
+        if slug in WRITES_TREE and HARD_RULES not in text:
+            errors.append(f"{label}: can change the tree but lacks the hard-rules block ('{HARD_RULES}')")
 
         for n, line in enumerate(text.splitlines(), 1):
             if LIVING.search(line):

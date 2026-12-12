@@ -5,6 +5,19 @@ description: "Walk a list of ancestors on FamilySearch, open each profile's Ordi
 
 # Requesting FamilySearch ordinances, profile by profile
 
+## ⛔ Hard rules (the same in every skill that can change the tree)
+
+1. **Least-destructive governs.** When two parentages compete, attach both and document the
+   conflict: add the documented couple as a second parent couple, leave the existing one
+   preferred, and put the argument in the reason and a note. **Never detach to resolve a
+   dispute**, even with permission to detach. Before removing any relationship, check what
+   else reaches the tree owner only through it; one detach once cut a 27-generation line.
+2. **Living people.** Treat anyone born in the last 100 years with no recorded death as
+   living: do not create, edit, describe or name them. A "Deceased" flag is not proof.
+3. **Read the image** before anything reaches the tree. An index entry, a hint, a snippet
+   or an AI card is a lead, not evidence.
+4. **Stop at the first HTTP 403 or 429** and wait 30+ minutes. Never retry around it.
+
 Opens each person's **Ordinances** tab and requests the ordinances FamilySearch shows as green
 **Ready**. Ordinance reservation is a real action on the user's own account under FamilySearch's
 **Reservation Policy**, so scope and consent come first and the clicking comes second.
@@ -96,7 +109,7 @@ Six rows, each with a letter badge and a status:
 | **SP** | Sealing to Parents |
 | **SS** | Sealing to Spouse |
 
-⚠ **Read the status word, not the colour.** A 0.65-scale screenshot is far too coarse to judge a
+⚠ **Read the status word, not the colour.** A scaled-down screenshot (derive the ratio each session; one measured 0.6125 — never hardcode it) is far too coarse to judge a
 badge by hue. Zoom the row region, or pull the text with `javascript_tool`. Only the literal
 status **Ready** is requestable.
 

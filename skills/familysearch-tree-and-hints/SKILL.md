@@ -1,9 +1,22 @@
 ---
 name: "familysearch-tree-and-hints"
-description: "Navigate, search and edit the FamilySearch Family Tree, drive the large-tree view, and triage auto-generated Record Hints and Research Suggestions without trusting them. Covers the URL patterns and pedigree/relationship endpoints that work, the viewfinder and Options badges, why hints cluster on well-documented people and suggestions on thin ones, evaluating a hint on its relations rather than its name or its confidence score, the rejected-hints pile that is worth reading, reading handwritten images (invert, the zoom cap, neighbouring act numbers), certified transcripts as independent evidence, and the editing traps that each silently lost a save. Use instead of familysearch-tree-operations — this is a superset of it."
+description: "Navigate, search and edit the FamilySearch Family Tree, drive the large-tree view, and triage auto-generated Record Hints and Research Suggestions without trusting them. Covers the URL patterns and pedigree/relationship endpoints that work, the viewfinder and Options badges, why hints cluster on well-documented people and suggestions on thin ones, evaluating a hint on its relations rather than its name or its confidence score, the rejected-hints pile that is worth reading, reading handwritten images (invert, the zoom cap, neighbouring act numbers), certified transcripts as independent evidence, and the editing traps that each silently lost a save. Use whenever working in the FamilySearch Family Tree."
 ---
 
 # Driving FamilySearch
+
+## ⛔ Hard rules (the same in every skill that can change the tree)
+
+1. **Least-destructive governs.** When two parentages compete, attach both and document the
+   conflict: add the documented couple as a second parent couple, leave the existing one
+   preferred, and put the argument in the reason and a note. **Never detach to resolve a
+   dispute**, even with permission to detach. Before removing any relationship, check what
+   else reaches the tree owner only through it; one detach once cut a 27-generation line.
+2. **Living people.** Treat anyone born in the last 100 years with no recorded death as
+   living: do not create, edit, describe or name them. A "Deceased" flag is not proof.
+3. **Read the image** before anything reaches the tree. An index entry, a hint, a snippet
+   or an AI card is a lead, not evidence.
+4. **Stop at the first HTTP 403 or 429** and wait 30+ minutes. Never retry around it.
 
 ## URL patterns that work
 
@@ -51,7 +64,7 @@ const t = document.body.innerText.split('\n').map(s=>s.trim()).filter(Boolean);
 
 ⚠ The `includeRecordHints`, `includeResearchSuggestions` and `includeParentHints` flags on this endpoint are **ignored** — the response contains only `ancestors`, with no hint payload. Do not plan around them.
 
-gg**But the person objects carry the drivers the hint system itself uses** — `sourceCount`, `skeleton`, `hasSiblings`, `hasNoChildrenFact`, `hasNoCoupleRelationshipsFact`, `dismissedSuggestions`. Build your own prioritised queue from these rather than trusting the platform's conclusions. **Source count is the key signal: a person with many sources and no parents is a documentation failure, not a records failure.**
+**But the person objects carry the drivers the hint system itself uses** — `sourceCount`, `skeleton`, `hasSiblings`, `hasNoChildrenFact`, `hasNoCoupleRelationshipsFact`, `dismissedSuggestions`. Build your own prioritised queue from these rather than trusting the platform's conclusions. **Source count is the key signal: a person with many sources and no parents is a documentation failure, not a records failure.**
 
 **Relationship to a distant ancestor:** load the person page and click **VIEW RELATIONSHIP**. There is no working two-arbitrary-people URL — `/tree/find/relationship?person1=&person2=` redirects to search. Click **HIDE SPOUSES** before extracting; it halves the nodes and leaves a clean single column.
 
@@ -133,7 +146,6 @@ The record-hints response gives `data.matches[]` with `personName`, `collectionT
 
 The research-suggestion text is not exposed by these endpoints; read it from the **Research Help** panel in the UI.
 
-
 ### AI Research Assistant cards (home portal)
 The «AI Research Assistant» suggestions ("Possible spouse of…", "Possible child of…") come from
 `GET /service/match/ade/hints/ready-hints` (bearer token): `personId`, `header`,
@@ -198,7 +210,7 @@ The clerk had made no mistake.
   same registration date.
 - **The words that flip a pedigree are small.** *paternos/maternos*, *filho/filha*, *nesta/na*,
   *Ferreira/Pereira*. Read them letter by letter against the same clerk's other instances on the page.
-- **Test the result against a membership list before detaching anyone:** a parent's death record
+- **Test the result against a membership list before changing any relationship** — and record the change as an added parent couple plus a note, not a detach (hard rule 1): a parent's death record
   lists the children; the spouse's own death record names their parents.
 - Deleted-relationship reasons stay in the change log and cannot be edited. If one turns out to be
   wrong, say so in the profile's alert note.
@@ -243,6 +255,25 @@ const b = [...document.querySelectorAll('button')]
 b.click();
 const dlg = [...document.querySelectorAll('[role=dialog]')].find(d => /^Birth/.test(d.innerText));
 ```
+
+### ⛔ Source Linker and creating people — each of these made a duplicate or a wrong attach
+
+- **Open the Linker with the PID that matches the persona in `pal=`.** Before ATTACH, read the
+  left and right names on the compare panel. Opened with a parent's PID, the Linker pairs the
+  record's principal with the wrong tree person, and the prefilled reason makes it look ready.
+  Clear and retype the reason for every person.
+- **Is it already attached?** Compare the persona's `3:1:` image arks
+  (`/platform/records/personas/<id>`) with the `about` of every source the person already has.
+  A match means the record is already there as an image source; skip the hint.
+- **Before creating anyone from a record**, open the Linker for one persona. *"This source is
+  attached to someone else in Family Tree"* means the family exists, often under the index's
+  spelling. A name search misses it when the index garbled the name; this check does not.
+- **The Linker's ADD runs no duplicate search.** Create people through Add Child / Add Spouse,
+  which shows Possible Matches, then attach with the Linker. That check also misses one-letter
+  variants, so when the record names a spouse, check the spouse (or the couple) first. Then run
+  `/platform/tree/persons/<new PID>/matches` (204 = clean).
+- **Click ATTACH with a real click.** A JS `.click()` has saved the attach with an empty reason
+  because React had not committed the typed text. Verify the reason's length by API afterwards.
 
 ## Standards of proof and workflow
 
