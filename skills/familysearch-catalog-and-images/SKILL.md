@@ -5,6 +5,19 @@ description: "Find, open and read FamilySearch record images that no index or fu
 
 # Catalog → film → page → attach
 
+## ⛔ Hard rules (the same in every skill that can change the tree)
+
+1. **Least-destructive governs.** When two parentages compete, attach both and document the
+   conflict: add the documented couple as a second parent couple, leave the existing one
+   preferred, and put the argument in the reason and a note. **Never detach to resolve a
+   dispute**, even with permission to detach. Before removing any relationship, check what
+   else reaches the tree owner only through it; one detach once cut a 27-generation line.
+2. **Living people.** Treat anyone born in the last 100 years with no recorded death as
+   living: do not create, edit, describe or name them. A "Deceased" flag is not proof.
+3. **Read the image** before anything reaches the tree. An index entry, a hint, a snippet
+   or an AI card is a lead, not evidence.
+4. **Stop at the first HTTP 403 or 429** and wait 30+ minutes. Never retry around it.
+
 Use this when a record *should* exist but name search and full-text find nothing. The usual reason
 is not that the record is missing: the image is **unindexed**, **badly indexed** (a 1875 Genzano birth
 was indexed as "Parisi" for *Passeri*), or the one page the machine index **failed on**. The fix is
@@ -114,6 +127,30 @@ Janeiro**, filed under the wrong place.
 
 A keyword index scan of whole groups is cheap: 1,184 personas across two 1876–1920 marriage books
 in about a minute (4 images per call, 220 ms apart). Grep personas and their relations together.
+
+★ **Whole-film surname harvest (the fallback when record search is down).** Tested 14 Nov 2026:
+18 Genzano films (≈ 52,000 images) in ~50 min with three parallel workers found a 4×-great-grandmother's
+death that record search never surfaced; the same routine cleared three Rio parishes 1751–1810 for one
+marriage. Helpers (verified on three known arks):
+
+```js
+window.__tok=(document.cookie.match(/fssessionid=([^;]+)/)||[])[1];
+window.__gql=async q=>(await fetch('/records/images/orchestration/',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+window.__tok,accept:'application/json'},body:JSON.stringify({query:q})})).json();
+const A='M9S3Q7W4HCZ8D6XFNJVK2LGP5RTYB1',enc=n=>{n=+n;let s='';do{s=A[n%30]+s;n=Math.floor(n/30)}while(n>0);return s};
+window.__apid2ark=ap=>{const p=ap.split('-'),a=enc(p[1]),b=enc(p[2]),c=enc(p[3]);const s=enc(a.length)+enc(b.length)+a+b+c;return '3:1:'+s.match(/.{1,4}/g).join('-')};
+// reverse: { imageApid(imageArk:"3:1:…") }
+// groups of a DGS: search(searchInput:{imageGroupNumbers:["007693271"],pageSize:100}){groups{id childCount metadata{title creator}}}
+// groups of a parish: search(searchInput:{creator:"Igreja Católica. São José (Centro, Rio de Janeiro)",pageSize:100}){…}
+```
+
+Then per group: `artifactChildren(groupIds:[g]){imageApids}` → 2 arks per
+`getPersonasByArtifact(artifactArks:[…],page:1,pageSize:200){personas{id artifactId personaData{name isPrincipal} relations{name relationType}}}`,
+keep principals whose name or relations match a surname regex. Run it **detached**
+(`(async()=>{…})()` writing into `window.__X`), three runners pulling from one queue with
+`Promise.all`, and poll every ~35 s (≈ 230 images per 30 s per runner). ⛔ The browser bridge blocks
+returned strings containing URL characters (`?`, `=`, `&`) — strip them before returning.
+⚠ Group metadata lies: a group titled «1751–1765» ran to 1781; a parish's group was indexed under
+another town. Sample persona dates at 5–6 points before trusting a range.
 
 ## 3. Locating the page
 

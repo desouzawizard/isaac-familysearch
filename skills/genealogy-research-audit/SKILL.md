@@ -22,6 +22,12 @@ A negative is only as good as the query that produced it. Mark a prior negative 
 - **without an OCR/index diagnostic** proving the corpus was searchable
 - inside a **date window later proved wrong**
 - with a filter that **silently does not apply** to that search mode
+- with a **year or century filter** that was never checked against the unfiltered total (undated documents fall in no bucket)
+- with a **control run on the wrong year or film** — a diagnostic for 1942 says nothing about a death in 1943
+- with a **name test that encodes word order** or an unfolded spelling, or that breaks on OCR line splits
+- with a **film or collection scope** that was never positive-controlled (a wrong film number returns 0, not an error)
+
+★ **A rejection is only as good as the date it rested on.** When a vital is corrected, list what was rejected because of the old date and re-read it.
 
 ⚠ This is usually the largest single category of recoverable work. Re-running void negatives is cheap and has a real hit rate.
 
@@ -80,6 +86,12 @@ Before proposing more archival work, check for:
 - searches already **planned in the log** and never run
 
 These are always the cheapest items and are routinely skipped in favour of harder ones.
+
+## 10. End-of-session family sanity check
+
+Over every couple touched in the session, flag: ≥8 children · mother under 15 or over 48 at a birth · father under 16 or over 65 · a birth after a parent's death · two children with the same given name · two non-twin children in one year · children spread over more than 25 years · one record persona attached to two tree people · the same source on six or more people · two couples with the same normalised names (a hidden duplicate).
+
+Each flag goes to the image first. The fix is the least destructive one — a note, a second parent couple or a merge, never a detach. For families born in the last 100 years, log only.
 
 ## Writing the output
 

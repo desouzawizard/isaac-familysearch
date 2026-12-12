@@ -110,8 +110,12 @@ sweep every piece to completion:
 
 - **by collection** — one `f.collectionId` at a time; read the ids off the Collection facet's `params`
 - **by place** — the place-facet chain below, one município at a time
-- **by century** — `CENT(1600|1700|1800|1900|2000)`, one bucket at a time, and **sweep every bucket your
-  question spans**. This is a partition, not a lower bound; see traps.
+- **by century** — `CENT(1600|1700|1800|1900|2000)`, one bucket at a time, **and never alone.**
+  ⛔ A document with an empty `recordDate` falls in **no** bucket. Measured at Carmo do Rio Claro:
+  `"baptisei"` = 1,040 unfiltered, but the 1800 + 1900 buckets = 677; every act for the family
+  sought was among the 363 undated ones, and the bucketed sweep reported itself complete. If the
+  buckets don't sum to the unfiltered total, sweep the remainder unfiltered. **Prefer the place
+  facet as the partition key** — facets do not drop undated documents.
 - **by narrowing the phrase** — a qualified form is often a tractable subset: a bare town name at
   2,957 became `"de <town>"` 715, `"Cidade de <town>"` 179, `"Juizo de Orfaos de <town>"` 46
 
@@ -224,6 +228,23 @@ terms on such a page mean nothing. Check `recordType`/`title` before treating a 
 - ⚠ In the UI, result lists **lazy-load**: `count=50` does not put 50 cards in the DOM. Use the API,
   or scroll. Read the total from the header `Filtered Search Results (N)`, never a loose
   `\d+ results` regex.
+
+## ⛔ Building the name test
+
+- **Test the least-variable token: the surname, spelling-folded — never a word-order phrase.**
+  Registers write surname-first (*"Passeri Biagio Antonio"*) and name dead parents by given name
+  alone (*"figlia di fu Biase"*), so run a second, independent pass for `fu <Given>`.
+- **Fold every recorded spelling into character classes** (z/s, single/double consonant, vowel
+  drift) and test the pattern against all of them before using it. Worked example, covering 17
+  recorded spellings of one Italian surname with no false positive on 23 unrelated surnames from
+  the same registers:
+  `/p[aeou][sz]{1,2}[aeiou]r[ioeat]|p[aeu]sc[ae]r[it]|p[ae]p[ae]r[io]|p[ae]tteri|cassari|palceri/i`
+  ⛔ An earlier published version missed five spellings, including the one on the very act it was
+  written to find. Every sweep run with it was a void negative.
+- **OCR splits words at line ends** ("Feli ciana", "Mo reira", "bap tisei"). Run the test a
+  second time on the text with breaks removed — `t.replace(/[-¬]?\s*\n\s*/g,'')` — or write
+  break-tolerant patterns (`/Mo\s?-?\s?rei\s?-?\s?ra/`). Treat those hits as candidates to read.
+- **Positive-control the test** on a document you know contains the name before trusting a zero.
 
 ## ★★ Before trusting any name search: find the clerical formula
 

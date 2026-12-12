@@ -5,6 +5,19 @@ description: "Run long FamilySearch maintenance jobs from a signed-in tab withou
 
 # Bulk maintenance on a FamilySearch tree, from a signed-in tab
 
+## ⛔ Hard rules (the same in every skill that can change the tree)
+
+1. **Least-destructive governs.** When two parentages compete, attach both and document the
+   conflict: add the documented couple as a second parent couple, leave the existing one
+   preferred, and put the argument in the reason and a note. **Never detach to resolve a
+   dispute**, even with permission to detach. Before removing any relationship, check what
+   else reaches the tree owner only through it; one detach once cut a 27-generation line.
+2. **Living people.** Treat anyone born in the last 100 years with no recorded death as
+   living: do not create, edit, describe or name them. A "Deceased" flag is not proof.
+3. **Read the image** before anything reaches the tree. An index entry, a hint, a snippet
+   or an AI card is a lead, not evidence.
+4. **Stop at the first HTTP 403 or 429** and wait 30+ minutes. Never retry around it.
+
 For work across hundreds or thousands of profiles: duplicate scans, hint review, life
 sketches, notes, merges. The pattern is to **move the loop into the page and keep only short
 summaries in the conversation**. One check-in costs a few hundred tokens; the loop behind
@@ -73,7 +86,7 @@ replaces it mid-loop.
 | Identical unsourced stubs: same name, same death date, no relatives | Yes |
 | Same name and year only | **No** |
 | Same name, different spouses, no shared child | **No** (may be two people, or two marriages) |
-| Born after the living cutoff with no recorded death | **No** |
+| Born after the living cutoff (hard rule 2: the last 100 years) with no recorded death | **No** |
 
 **After every merge, re-read the survivor's spouses and parents.** Copies of a family come
 in sets: merging one copy of a man leaves him two wives, two fathers, a child twice. Merge

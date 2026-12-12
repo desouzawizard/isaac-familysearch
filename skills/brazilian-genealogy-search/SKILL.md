@@ -167,7 +167,7 @@ Worse: a missing `Matchs` label means *either* zero results *or* still loading. 
 
 ### Multi-term queries AND at the page level
 
-Unquoted terms and multiple quoted phrases intersect. Verified two ways: a nonsense second term zeroes the result, and a second term present on every hit page leaves the count unchanged. Useful for triage — but remember:
+On the Hemeroteca, unquoted terms and multiple quoted phrases intersect. (⚠ FamilySearch full-text does the opposite — two quoted phrases are OR'd. Run the operator test per corpus: each term alone, then together.) Verified two ways: a nonsense second term zeroes the result, and a second term present on every hit page leaves the count unchanged. Useful for triage — but remember:
 
 - **Stopwords are dropped** (`"de nação"` → *nação*, 1.3 M pages)
 - **Hyphens split** (`"Barra-Mansa"` → 1.1 M pages)
@@ -209,9 +209,17 @@ That is how to collect a precise citation for **every** match, not just the firs
 
 **Internet Archive full-text**: `archive.org/search?query=<terms>&sin=TXT` searches inside scanned volumes. Page-level AND — both phrases must be on the same page.
 
-## Grepping a scanned volume
+## Searching inside a scanned volume (archive.org)
 
-Far faster than any book reader: load `archive.org/download/<identifier>/<FILE>_djvu.txt` and regex it.
+★ **Use the search-inside API, not the book reader and not a djvu.txt grep.** Three small calls, nothing truncates:
+
+1. `https://archive.org/metadata/<identifier>` → `server`, `dir`, and the file stem.
+2. `https://<server>/fulltext/inside.php?item_id=<identifier>&doc=<stem>&path=<dir>&q=%22<phrase>%22` → JSON, one page number and snippet per match.
+3. `https://<server>/BookReader/BookReaderGetTextWrapper.php?path=<dir>/<stem>_djvu.xml&page=<n>&mode=djvu_xml` → the full text of that scan page.
+
+⚠ Take the server from step 1 — a guessed one returns ROBOTS_DISALLOWED. ⚠ The scan page index is not the printed page number (front matter offsets it); find pages by searching a heading string. Run the surname alone first as the OCR control.
+
+**Fallback — grepping the whole text file:** load `archive.org/download/<identifier>/<FILE>_djvu.txt` and regex it.
 
 ⚠⚠ **The file STREAMS. A partial load produces false zeros.** The same volume has read 31K, then 127K, then 720K, then 3.95M characters on successive reads of one page. Before trusting any count:
 
