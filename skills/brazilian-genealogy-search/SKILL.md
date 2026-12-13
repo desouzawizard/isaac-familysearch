@@ -20,7 +20,7 @@ Hundreds of hits means the corpus is searchable, so your zero is **meaningful**.
 
 Apply this to every corpus, not just the first. A rule learned on one archive does not transfer automatically.
 
-**The companion directive: never trust a number you did not watch arrive.** Search interfaces redisplay the *previous* query's totals while the new one runs. See the stale-render trap below — it is the single most productive source of false findings in this work.
+**The companion directive: never trust a number you did not watch arrive.** Search interfaces redisplay the *previous* query's totals while the new one runs. See the stale-render trap in `references/hemeroteca.md` — it is the single most productive source of false findings in this work.
 
 ## Spelling — full-text search is literal
 
@@ -64,135 +64,11 @@ Words to hunt: `neto paterno de` · `filho natural` · `pai incógnito` · *já 
 
 ## Records of enslaved and freed people
 
-**Parishes kept SEPARATE books for enslaved people.** A clerk searching only the free-people's register will correctly report "no entry." Any request for a pre-1871 baptism must name these explicitly:
-
-- `Batismos de filhos livres de escravos` / `Óbitos de filhos livres de escravos` (Free Womb Law, 1871–1888)
-- `Batismos de escravos` / `Óbitos de escravos`
-- `Batismos de ingênuos`, `Livro de matrícula de escravos`, `Cartas de alforria`, `Livro de notas`
-
-In these books the mother has **one given name and no surname**; the second name on the entry is the **ENSLAVER**, not the father.
-
-**The documentary chain to origin:**
-
-> baptism names the enslaver → **1872 matrícula (indexed BY OWNER, unusable without that name)** → the owner's **inventário** (lists people as property, with ages and family groupings) → **cartas de alforria** → Lei dos Sexagenários (1885)
-
-⚠ In **1890** the republic ordered slavery archives destroyed ("queima dos arquivos"). **Church books survived because they belonged to the Church.** That is why the parish is the priority.
-
-### ★ Getting the enslaver's name when you don't have one
-
-This is usually the blocking step, and the **Almanak solves it**. Its municipal sections carry a heading such as **`Fazendeiros de Café`** — in a slaveholding region, effectively the list of the town's slaveholders, forty to fifty names. That converts "indexed by owner, so unusable" into a finite candidate list to put against the 1872 matrícula and the comarca inventários.
-
-A man's **disappearance** from successive Almanak years brackets his death, which dates an inventário request. Confirm the bracket with the full-name search, not the short name.
-
-### ★★ The nação, and the phrase ladder that reaches it
-
-Parish registers record the ***nação*** — angola, benguela/benguella, congo, cabinda, cassange, gege, monjolo, rebolo, moçambique, mina, nagô, quilimane, inhambane. For a descendant of an enslaved African this single word is usually the highest-value datum obtainable.
-
-If the parish books are lost or unfilmed, **newspapers are an independent channel to the same fact**:
-
-- **Anúncios de escravos fugidos** — standard form: *"fugiu a escrava [name], de nação [x], de propriedade de [owner], no município de [y]"*. Name, nação, owner and place in one sentence. The **Jornal do Commercio** and the **Correio Mercantil** were the main venues.
-- **Listas do Fundo de Emancipação** — published by município: name, age, **nação**, owner.
-
-**Do not search `"de nação"` on its own.** Stopwords are dropped, so it degrades to *nação* and returns over a million pages. Climb this ladder instead, one rung per query, recording the count at every rung:
-
-| Rung | Query | What it gives |
-|---|---|---|
-| 1 | `"<Name>"` | the aperture, and the control that proves the corpus is live |
-| 2 | `"escrava <Name>"` | the advertisements — usually a two-figure number |
-| 3 | ★ `"<Name> de nação"` | **the nação sentence itself, at phrase level** |
-| 4 | ★★ `"<Name> de nação <nation>"` | the nação, named, in print |
-| 5 | `"<Name> de nação" <município>` / `<owner surname>` | the tie to a place or a family |
-
-Rungs 3 and 4 are exact phrases, so a hit is a **sentence**, not a page-level coincidence — that is the whole value of the ladder. Rung 5 is a page-level AND on a broadsheet full of classifieds and proves far less; say so when reporting it.
-
-Work rung 4 by running every nação in turn, in both spellings. A single hit dates and locates an advertisement stating an African origin.
-
-⚠ Rungs 2 and 3 often return **disjoint sets** — different advertisements, probably different people with the same name. Check whether any edition appears in both before treating them as one person. A name match is not an identification: ask what would raise it to one (the município, the owner's surname, an age) and test for that explicitly.
-
-**Extending the sentence when the image is gated.** You can still reconstruct wording by extending the phrase one word at a time (`"<Name> de nação <nation> de propriedade de"`) and watching where it drops to zero. Commas are ignored by the index, so punctuation does not break a phrase; a wrong word does. The owner's name is usually four or five words past the nação.
+**Moved to `references/enslaved-and-freed.md`.** Read it whenever the ancestor may have been enslaved or freed, or you need an enslaver's name or a nação.
 
 ## ★★ THE HEMEROTECA — the working recipe
 
-The Hemeroteca Digital Brasileira (`memoria.bn.gov.br`) is the most under-used Brazilian corpus, and **it holds the full imperial Almanak run** — `Almanak Administrativo, Mercantil e Industrial do Rio de Janeiro, 1844–1885`, 61,370 pages. You do **not** need CRL, which renders blank to automation.
-
-**It will not run a bare search. The missing step is the Locality tab.**
-
-1. Open `memoria.bn.gov.br/hdb/periodico.aspx`
-2. Click the **Locality** tab
-3. Locality → type the state code (e.g. `RJ`) → select it from the list
-4. Newspaper then auto-fills to **"Todos (N)"** and Period to **"Todos"** — that is the whole point
-5. Type the phrase **in quotation marks** → **Search**
-
-It then searches **millions of pages across thousands of titles** in one query — for RJ, 13,501,530 pages across 2,734 periodicals.
-
-⚠ The entry form is built from Telerik RadComboBox widgets with no native `<select>`. Options populate only on a **real** click, never a programmatic one. Do steps 1–5 with coordinate clicks and screenshots.
-
-### ★ After the first search, drive it by URL
-
-The results page URL is parameterizable and reproducible. This is far more reliable than clicking, and it is how every subsequent query should be run:
-
-```
-memoria.bn.gov.br/DocReader/docmulti.aspx?bib=[cache]<TOKEN>.DocLstX&Pesq=<url-encoded query>
-```
-
-Navigate with a new `Pesq` and the same locality scope re-runs. The `[cache]` token is session-scoped and expires — re-derive it by running the Locality recipe once.
-
-In-page alternative (survives until a full postback wipes your globals):
-
-```js
-const box = document.getElementById('PesquisarTxt');
-const btn = document.querySelector('[id$=PesquisarBtn_input]');
-Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(box, q);
-box.dispatchEvent(new Event('input',{bubbles:true}));
-box.dispatchEvent(new Event('change',{bubbles:true}));
-btn.click();
-```
-
-Unlike the entry form, **the results page scripts fine** — read totals and rows from the DOM rather than from screenshots. Keep returned strings short; large HTML dumps come back as `[BLOCKED: Cookie/query string data]`.
-
-### ⛔⛔ THE STALE-RENDER TRAP
-
-**The grid keeps displaying the previous query's numbers while the new one runs, with no spinner.** A screenshot or DOM read taken ten seconds after Search will often show the *old* total, and it looks exactly like a real answer. In one session this produced four wrong findings, including two zeros that were really twos.
-
-Worse: a missing `Matchs` label means *either* zero results *or* still loading. The two states are indistinguishable from the number alone.
-
-**The readiness check — do this on every single query:**
-
-1. Before searching, capture a fingerprint: the results `<tbody>` **element identity** plus the first few rows' text.
-2. After searching, poll until that `<tbody>` **node has been replaced**. Telerik swaps the node on re-render, so this fires even when the new result is textually identical to the old — which a text-only fingerprint cannot detect.
-3. Return READY/PENDING alongside every number, and **never quote a PENDING number**.
-4. Re-poll rather than re-search; results usually land in 5–10 s but sometimes 25 s.
-
-⚠ Do **not** put the polling loop inside an `await` in one scripting call — it holds the debugger channel open and times out at 45 s, sometimes after the searches have already run. **Fire the query in one call, sleep, read in a second call.**
-
-### Multi-term queries AND at the page level
-
-On the Hemeroteca, unquoted terms and multiple quoted phrases intersect. (⚠ FamilySearch full-text does the opposite — two quoted phrases are OR'd. Run the operator test per corpus: each term alone, then together.) Verified two ways: a nonsense second term zeroes the result, and a second term present on every hit page leaves the count unchanged. Useful for triage — but remember:
-
-- **Stopwords are dropped** (`"de nação"` → *nação*, 1.3 M pages)
-- **Hyphens split** (`"Barra-Mansa"` → 1.1 M pages)
-- **Commas are ignored**, so `"Agueda de nação"` matches text printed *Agueda, de nação*
-- The intersection is **page-level** on a broadsheet carrying hundreds of unrelated advertisements. It narrows; it does not link.
-
-### Reading results
-
-Results open in a NEW TAB, pre-sorted by match count, one row per periodical. The Options column's `+` opens a menu whose items sit at row_y **+14 / +40 / +65 / +91**:
-
-- **Go to first page…** · **Go to first match…** · **Match list…** · **Library info…**
-
-⚠ The menu needs **~4 seconds** to paint. Clicking the second item too early lands on a grid row and opens the wrong periodical. Always screenshot between the two clicks, and re-check row positions after any re-sort.
-
-★ **Every row of the Matches list is clickable** and navigates to that exact page, yielding a durable URL:
-
-```
-DocReader.aspx?bib=<BIB>&pesq=<PHRASE>&pasta=ano%20<YYYY>\edicao%20<NNNNN>&pagfis=<N>
-```
-
-That is how to collect a precise citation for **every** match, not just the first — "Go to first match…" only ever gives you one.
-
-★ **The Description filter box** above the grid filters the periodical list by title. Typing a town name is the fastest way to discover whether a **local** newspaper for that município exists in the corpus — a 56-page small-town weekly of the right years is a complete read, unlike a metropolitan daily.
-
-⛔ **Since 3 October 2025 the Hemeroteca CAPTCHA-gates the page images.** Do not attempt the CAPTCHA, and do not look for a route around it. Collect the full citation — periodical, ano, edição, pagfis, bib — and hand the URL to the researcher to open and read.
+**Moved to `references/hemeroteca.md`.** Read it before any Hemeroteca Digital Brasileira search (URL recipe, stale-render trap, reading results).
 
 ## The corpus map
 
@@ -211,23 +87,7 @@ That is how to collect a precise citation for **every** match, not just the firs
 
 ## Searching inside a scanned volume (archive.org)
 
-★ **Use the search-inside API, not the book reader and not a djvu.txt grep.** Three small calls, nothing truncates:
-
-1. `https://archive.org/metadata/<identifier>` → `server`, `dir`, and the file stem.
-2. `https://<server>/fulltext/inside.php?item_id=<identifier>&doc=<stem>&path=<dir>&q=%22<phrase>%22` → JSON, one page number and snippet per match.
-3. `https://<server>/BookReader/BookReaderGetTextWrapper.php?path=<dir>/<stem>_djvu.xml&page=<n>&mode=djvu_xml` → the full text of that scan page.
-
-⚠ Take the server from step 1 — a guessed one returns ROBOTS_DISALLOWED. ⚠ The scan page index is not the printed page number (front matter offsets it); find pages by searching a heading string. Run the surname alone first as the OCR control.
-
-**Fallback — grepping the whole text file:** load `archive.org/download/<identifier>/<FILE>_djvu.txt` and regex it.
-
-⚠⚠ **The file STREAMS. A partial load produces false zeros.** The same volume has read 31K, then 127K, then 720K, then 3.95M characters on successive reads of one page. Before trusting any count:
-
-1. Poll the length until it stops growing
-2. Sanity-check a marker you know is there — a full provincial Almanak has **dozens** of `Officiaes de Justi` matches, not five
-3. Confirm the volume is the complete edition, not a partial or index-only file
-
-⚠⚠ **archive.org's full-text SEARCH is not the same corpus as the items' djvu.txt files.** A phrase can return **0 results** via `&sin=TXT` while being demonstrably printed in a volume archive.org hosts. **A `sin=TXT` zero is not a trustworthy negative** — grep the file to confirm.
+**Moved to `references/archive-org.md`.** Read it when you search inside a scanned book on archive.org.
 
 ## Calibrate expectations to the aperture
 

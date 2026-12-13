@@ -1,6 +1,6 @@
 ---
 name: "familysearch-catalog-and-images"
-description: "Find, open and read FamilySearch record images that no index or full-text search reaches — unfilmed-but-catalogued books, unindexed films, names the index mangled, and the one page the machine index failed on. Covers settling the jurisdiction first, reading catalog film lists and their access rights, the Images API (GraphQL, bearer token), locating a page by date inside a film, reading past the viewer's zoom cap via DeepZoom tiles, checking the tree before calling it a find, and attaching with a citation that verifies. Use when a record should exist but name search and full-text both come back empty."
+description: "Find, open and read FamilySearch record images that no index or full-text search reaches — catalog film lists with access rights, the Images API, locating a page by date, reading past the viewer zoom, then attaching and verifying."
 ---
 
 # Catalog → film → page → attach
@@ -94,140 +94,15 @@ records, all civil) — say so instead of browsing.
 
 ## 2. Images API (GraphQL, bearer token required)
 
-```js
-// groups on a film
-await window.__gql('{ search(searchInput:{imageGroupNumbers:["004000522"], page:1, pageSize:50}) { totalCount groups { id groupName childCount dateRange{fromTimestamp toTimestamp} metadata{title volume imageGroupNumber} coverages{recordType{name}} } } }');
-// groups for a place AND everything under it — place is an Int (unquoted). A quoted id returns null.
-// id lookup: GET /service/standards/place/ws-ui/places/request?text=<name>&pagesize=6&output=summary&partial=true&hideUnsearchable=true
-// ⚠ totalCount comes back 0 on place searches — page until groups is empty.
-await window.__gql('{ search(searchInput:{place:5730, startDate:"1870", endDate:"1895", page:1, pageSize:100}) { groups { id dateRange{fromTimestamp toTimestamp} metadata{title creator imageGroupNumber} coverages{place{fullName} recordType{name}} } } }');
-// groups by keyword — for pseudo-places and single-word towns only (see Place traps)
-await window.__gql('{ search(searchInput:{keyword:"Indianópolis", page:1, pageSize:100}) { totalCount groups { id childCount dateRange{fromTimestamp toTimestamp} metadata{title volume imageGroupNumber} coverages{recordType{name}} } } }');
-// every image of a group, in viewer order (includes restricted frames)
-await window.__gql('{ a: artifactChildren(groupIds:["M9SM-PLR"]){ imageApids } }');
-// the viewer's Image Index for up to ~4 images per call (cap 200 personas)
-await window.__gql('{ getPersonasByArtifact(artifactArks:["3:1:939J-R297-HK"], page:1, pageSize:200){ personas{ id personaData{ name isPrincipal } relations{ name relationType } } } }');
-// ark → APID
-await window.__gql('{ imageApid(imageArk:"3:1:3QS7-L943-36L") }');
-```
-
-Place traps: historical place ids are **separate buckets** (Genzano has three ids; query each). Some
-parishes sit under a pseudo-place ("Diocese de Uberlândia") — a place search returns 0 while
-`keyword:` finds 86 groups. **Fully locked films do not appear at all**, so a zero here is not "not
-filmed" — check the catalog. `indexedChildCount` does not mean name-indexed.
-
-⛔ **`keyword:` matches the words separately.** `"Mato Grosso"` returned São Miguel do **Mato**
-(Portugal) and **Grosso** (Piedmont) and nothing from the state. Use `place:` for any multi-word name.
-
-★ **To prove a state or town has no parish books:** page `place:<id>` to the end and tally
-`coverages` by place and record type. Mato Grosso do Sul = 1,093 groups, all civil except two
-1922–42 baptism books, 1990s religious marriages and three "Campo Grande" baptism books of
-1777–1814. Check `metadata.creator` on any surprising hit: those three were Campo Grande, **Rio de
-Janeiro**, filed under the wrong place.
-
-A keyword index scan of whole groups is cheap: 1,184 personas across two 1876–1920 marriage books
-in about a minute (4 images per call, 220 ms apart). Grep personas and their relations together.
-
-★ **Whole-film surname harvest (the fallback when record search is down).** Tested 14 Nov 2026:
-18 Genzano films (≈ 52,000 images) in ~50 min with three parallel workers found a 4×-great-grandmother's
-death that record search never surfaced; the same routine cleared three Rio parishes 1751–1810 for one
-marriage. Helpers (verified on three known arks):
-
-```js
-window.__tok=(document.cookie.match(/fssessionid=([^;]+)/)||[])[1];
-window.__gql=async q=>(await fetch('/records/images/orchestration/',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+window.__tok,accept:'application/json'},body:JSON.stringify({query:q})})).json();
-const A='M9S3Q7W4HCZ8D6XFNJVK2LGP5RTYB1',enc=n=>{n=+n;let s='';do{s=A[n%30]+s;n=Math.floor(n/30)}while(n>0);return s};
-window.__apid2ark=ap=>{const p=ap.split('-'),a=enc(p[1]),b=enc(p[2]),c=enc(p[3]);const s=enc(a.length)+enc(b.length)+a+b+c;return '3:1:'+s.match(/.{1,4}/g).join('-')};
-// reverse: { imageApid(imageArk:"3:1:…") }
-// groups of a DGS: search(searchInput:{imageGroupNumbers:["007693271"],pageSize:100}){groups{id childCount metadata{title creator}}}
-// groups of a parish: search(searchInput:{creator:"Igreja Católica. São José (Centro, Rio de Janeiro)",pageSize:100}){…}
-```
-
-Then per group: `artifactChildren(groupIds:[g]){imageApids}` → 2 arks per
-`getPersonasByArtifact(artifactArks:[…],page:1,pageSize:200){personas{id artifactId personaData{name isPrincipal} relations{name relationType}}}`,
-keep principals whose name or relations match a surname regex. Run it **detached**
-(`(async()=>{…})()` writing into `window.__X`), three runners pulling from one queue with
-`Promise.all`, and poll every ~35 s (≈ 230 images per 30 s per runner). ⛔ The browser bridge blocks
-returned strings containing URL characters (`?`, `=`, `&`) — strip them before returning.
-⚠ Group metadata lies: a group titled «1751–1765» ran to 1781; a parish's group was indexed under
-another town. Sample persona dates at 5–6 points before trusting a range.
+**Moved to `references/images-api-and-locating.md`.** Read it when you call the Images API or need to find one page by date inside a film.
 
 ## 3. Locating the page
 
-**A. Bracket with index dates (fastest).** ⛔ Pick the fact that matches the record type. Taking
-the first dated fact returns **estimated birth years** on marriage books (a test returned 1860–1866
-for pages written in 1884). Tested helpers:
-
-```js
-window.__evdate = async (personaId, typeRx) => {
-  const r = await fetch('/platform/records/personas/'+personaId.replace('1:1:',''),
-    {headers:{accept:'application/x-gedcomx-v1+json', authorization:'Bearer '+window.__tok}});
-  if (!r.ok) return '';
-  const g = await r.json(), fs = [];
-  (g.persons||[]).forEach(p=>(p.facts||[]).forEach(f=>fs.push(f)));
-  (g.relationships||[]).forEach(x=>(x.facts||[]).forEach(f=>fs.push(f)));
-  const hit = fs.find(f => typeRx.test(String(f.type||'')) && f.date && f.date.original);
-  return hit ? hit.date.original : '';
-};
-// one line per image: persona count, first and last principal's event date
-window.__dates = async (groupId, from, to, typeRx) => {
-  const ap = (await window.__gql('{ a: artifactChildren(groupIds:["'+groupId+'"]){ imageApids } }')).data.a[0].imageApids;
-  const rows = [];
-  for (let i=from-1; i<Math.min(to, ap.length); i++) {
-    const ark = window.__apid2ark(ap[i]);
-    const j = await window.__gql('{ getPersonasByArtifact(artifactArks:["'+ark+'"], page:1, pageSize:200){ personas{ id personaData{ isPrincipal } } } }');
-    const ps = ((j&&j.data&&j.data.getPersonasByArtifact)||{}).personas||[], pr = ps.filter(x=>x.personaData.isPrincipal);
-    const d1 = pr[0] ? await window.__evdate(pr[0].id, typeRx) : '';
-    const d2 = pr.length>1 ? await window.__evdate(pr[pr.length-1].id, typeRx) : '';
-    rows.push('i'+(i+1)+' n'+ps.length+' '+(d1||'-')+(d2&&d2!==d1?' .. '+d2:''));
-    await new Promise(r=>setTimeout(r,200));
-  }
-  return rows;
-};
-// window.__dates('M9SM-PLR', 1, 20, /Marriage/i)   — /Baptism|Christening/i, /Death|Burial/i
-```
-
-Reading the output:
-- Trust the **day-month sequence**, not the year digits (machine years: 1886 for 1881, 1800, 1000…).
-- ★ **n0, n1, or a principal with a `null` name** = the page the indexer could not read. That is where
-  an unfindable record most likely is — read it first.
-- Then list every couple on the bracketing images with their dates (one call per image) before
-  reading pixels — it tells you which half of which page to zoom.
-- Books are not always one sequence: late registrations, a chapel section, or a section for enslaved
-  people's marriages can sit at the end of the same group.
-
-**B. Corner grids (when nothing is indexed).** Overlay the top-left 2×2 tiles of 8–12 images in one
-screenshot, read the year headers, halve, repeat. Measured: 108 images → the right month in 4 probes +
-3 grids.
+**Moved to `references/images-api-and-locating.md`.** Read it when you call the Images API or need to find one page by date inside a film.
 
 ## 4. Reading the page — DeepZoom tiles
 
-```js
-window.__setB = ap => window.__B='https://sg30p0.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/apid:'+ap+'/image_files/';
-window.__probe=(L,c,r)=>new Promise(res=>{const i=new Image();i.onload=()=>res(1);i.onerror=()=>res(0);i.src=window.__B+L+'/'+c+'_'+r+'.jpg';});
-window.__stackF=(L,c0,c1,r0,r1,sc,f)=>{document.getElementById('__ov')?.remove(); const ov=document.createElement('div'); ov.id='__ov';
-  ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:2147483647;overflow:hidden'; document.body.appendChild(ov);
-  for(let c=c0;c<=c1;c++)for(let r=r0;r<=r1;r++){const im=document.createElement('img'); im.src=window.__B+L+'/'+c+'_'+r+'.jpg';
-  im.style.cssText=`position:absolute;left:${(c-c0)*256*sc}px;top:${(r-r0)*256*sc}px;width:${256*sc}px;filter:${f||''}`; ov.appendChild(im);} };
-// ⛔ wait for every tile before the screenshot — otherwise half the page is white
-window.__ready = async () => { const imgs=[...document.querySelectorAll('#__ov img')];
-  await Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=r;i.onerror=r;})));
-  return imgs.filter(i=>i.naturalWidth>0).length+'/'+imgs.length; };
-```
-
-- ⛔ The tile path must be `apid:<APID>`; the `<ark>` form returns nothing. Load as `<img>` from the
-  `sg30p0` host (fetch to that host is CORS-blocked), **or** `fetch` the same path on
-  `www.familysearch.org` (`/service/records/storage/deepzoomcloud/dz/v1/apid:<APID>/…`) with the
-  bearer header. Fetched tiles can be drawn into one `<canvas>` with `createImageBitmap`, which lets
-  you crop to an exact pixel region and wait on a single promise.
-- **Get the max level from the descriptor, no probing:** `…/apid:<APID>/image.xml` returns
-  `<Size Width Height>`; max level = ceil(log2(longer side)) (12, 13 or 14 — it varies within one
-  film). Level L pixel coordinates = full-size coordinates ÷ 2^(max−L).
-- **Measure the viewport every session** (`window.innerWidth` against the screenshot width). It has
-  been 2560→1568 (×0.61) and 2174→1456 (×0.67) on the same machine. Overview at L11 (scale
-  ~1.2) to find the entries; read at max level, scale 0.8–1.25. `grayscale(1) contrast(1.3–1.4)`.
-- Call `__stackF` → `__ready()` → screenshot, every time.
-- Remove the overlay (`#__ov`) before using the page again.
+**Moved to `references/deepzoom-reading.md`.** Read it when the viewer's zoom is too low to read a page.
 
 ## 5. Before calling it a find — check the tree
 
@@ -276,8 +151,4 @@ tags as intended. A toast saying "Record attached" is not verification.
 
 ## 8. Worked examples
 
-| Target | Route | Result |
-|---|---|---|
-| Biase Antonio Passeri, b. 11 Mar 1875, Genzano | catalog koha:779447 → DGS 7198936 item 2 (viewer said "1876–79"; catalog said 1866–79) → act 50, `3:1:3QS7-L943-36L` | Read on tiles; index had "Parisi". Attached via Source Linker, Name unticked, verified |
-| Manoel Lino de Rezende † 6 May 1912, Campo Grande | olib:2813626 → DGS 102683526 imgs 201–202 | Already on him. Read the children's list; attached as a new image source to his son José (parentage evidence) |
-| José Lino Pereira × Maria Custódia, c. 1881 | Uberabinha marriage books 2–4 (DGS 4000522): `__dates` bracketed July 1881 to book 3 images 7–8; every July entry read (9 Jul ×5, 16 Jul, 30 Jul ×3, 6 Aug). Indianópolis 1876–1920 index scanned | **Absent — wrong jurisdiction.** The wedding was at Fazenda Progresso, Mato Grosso, after the Nov 1880 move; a son was born 1882. The catalog holds no Campo Grande parish books. Lesson now step 0 |
+**Moved to `references/worked-examples.md`.** Read it when you want a full worked run from catalog to attach.

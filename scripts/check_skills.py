@@ -30,7 +30,7 @@ LIVING = re.compile(
 # A bare person PID in prose. Record and image arks (1:1:, 3:1:, and the
 # three-segment forms) are public record identifiers, not people, so they are excluded.
 PID = re.compile(r"(?<![:\-\w])([A-Z0-9]{4}-[A-Z0-9]{3,4})(?![\-\w])")
-ARK_CONTEXT = re.compile(r"\d:1:|groupIds|artifactArks|imageApids|\bDGS\b|\bapid\b", re.I)
+ARK_CONTEXT = re.compile(r"\d:1:|groupIds|__dates\(|artifactArks|imageApids|\bDGS\b|\bapid\b", re.I)
 
 # Text that a past correction retired. If it reappears, a stale copy was pasted back.
 KNOWN_BAD = [
@@ -126,18 +126,29 @@ def main():
         if not (body or "").strip():
             errors.append(f"{label}: SKILL.md has frontmatter but no instructions")
 
-        for rx, what in KNOWN_BAD:
-            if rx.search(text):
-                errors.append(f"{label}: contains {what}")
         if slug in WRITES_TREE and HARD_RULES not in text:
             errors.append(f"{label}: can change the tree but lacks the hard-rules block ('{HARD_RULES}')")
 
-        for n, line in enumerate(text.splitlines(), 1):
-            if LIVING.search(line):
-                warnings.append(f"{label}:{n}: vital date from 1930 on — living person? {line.strip()[:70]}")
-            if not ARK_CONTEXT.search(line):
-                for pid in PID.findall(line):
-                    warnings.append(f"{label}:{n}: bare FamilySearch PID in prose: {pid}")
+        # Reference files ship in the same upload, so they get the same content and privacy lint.
+        files = [(label + "/SKILL.md", text)]
+        ref_dir = os.path.join(ROOT, slug, "references")
+        if os.path.isdir(ref_dir):
+            for ref in sorted(os.listdir(ref_dir)):
+                rel = f"references/{ref}"
+                if rel not in text:
+                    errors.append(f"{label}: {rel} is never named in SKILL.md, so it will never be read")
+                files.append((f"{label}/{rel}", open(os.path.join(ref_dir, ref), encoding="utf-8").read()))
+
+        for flabel, ftext in files:
+            for rx, what in KNOWN_BAD:
+                if rx.search(ftext):
+                    errors.append(f"{flabel}: contains {what}")
+            for n, line in enumerate(ftext.splitlines(), 1):
+                if LIVING.search(line):
+                    warnings.append(f"{flabel}:{n}: vital date from 1930 on — living person? {line.strip()[:70]}")
+                if not ARK_CONTEXT.search(line):
+                    for pid in PID.findall(line):
+                        warnings.append(f"{flabel}:{n}: bare FamilySearch PID in prose: {pid}")
 
     for w in warnings:
         print(f"warn   {w}")

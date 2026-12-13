@@ -1,6 +1,6 @@
 ---
 name: "familysearch-fulltext-sweep"
-description: "Query the FamilySearch full-text corpus programmatically through its XHR search API instead of the client-rendered results page — bulk counts, each document's full page OCR, place and collection facets, and partitioned co-occurrence sweeps. Covers what a quoted string actually matches (exact at the word level, no fuzzy spelling, words not forced adjacent), the deep-paging ceiling and how to partition a corpus into sub-1,000 slices, the place facet as a coverage test, finding the clerical formula before trusting any name search, and measured coverage outside Rio de Janeiro. Use when a search returns zero, when two terms must co-occur, or when you need to prove a record set is absent."
+description: "Query the FamilySearch full-text corpus programmatically via its search API — bulk counts, full page OCR, place facets, and partitioned co-occurrence sweeps. Use when a search returns zero, when two terms must co-occur, or when you need to prove a record set is absent."
 ---
 
 # FamilySearch full-text: API sweeps
@@ -109,7 +109,7 @@ stable at score ties. A **total** overlap means the reset. ⚠ Probe with `count
 sweep every piece to completion:
 
 - **by collection** — one `f.collectionId` at a time; read the ids off the Collection facet's `params`
-- **by place** — the place-facet chain below, one município at a time
+- **by place** — the place-facet chain in `references/facets-and-cooccurrence.md`, one município at a time
 - **by century** — `CENT(1600|1700|1800|1900|2000)`, one bucket at a time, **and never alone.**
   ⛔ A document with an empty `recordDate` falls in **no** bucket. Measured at Carmo do Rio Claro:
   `"baptisei"` = 1,040 unfiltered, but the 1800 + 1900 buckets = 677; every act for the family
@@ -138,96 +138,15 @@ next to every negative.
 
 ## The place facet — "does this corpus hold records for town X?"
 
-The `Place` facet returns **only the top level** until its parent is selected. Add levels
-progressively, then read `facets[Place]`, which then enumerates municípios:
-
-```
-&c.recordPlace1=on&f.recordPlace0=8                      // 8 = South America, 6 = Mexico
-&c.recordPlace2=on&f.recordPlace1=8,Brazil
-&c.recordPlace3=on&f.recordPlace2=8,Brazil,Rio de Janeiro
-```
-
-★ **The best tool here, because it is immune to the paging ceiling** — facet counts are aggregates,
-not pages. To prove absence: search a formula that appears on every page of the record type
-(`"baptisei"` for baptisms, `"falleceu"` for deaths, `"contrahentes"` for marriages), facet to
-município, and read off which towns are covered. **Prefer a facet negative over a sweep negative,
-and both over a phrase negative.**
-
-⚠ **But a facet counts where a record was FILED, not every place its text names.** A town can be
-absent from the facet while documents filed elsewhere quote its registers at length — which is
-exactly how a never-filmed parish book gets found, as a certified extract bound into another
-jurisdiction's court file. **Never read a facet absence as "unmentioned".**
-
-The facet chain also doubles as the partition key for sweeps. Via the API a 4th level is fine; only a
-hand-built **UI** URL breaks on it.
-
-⚠ **Not everywhere.** For Italy (Basilicata) the chain stops at the **province**: `c.recordPlace4`
-returns **HTTP 400 "Unable to map record_place4"**. Filter comuni client-side from each entry's
-`recordPlace` / `title`.
+**Moved to `references/facets-and-cooccurrence.md`.** Read it when you test whether a corpus covers a town, or need two terms to co-occur.
 
 ## ★ The co-occurrence sweep — the only reliable AND
 
-Fetch everything matching one broad phrase and grep the text for the other terms. Grep for **many
-targets in the same pass** — once the documents are fetched, extra patterns are free.
-
-```js
-window.__T={person:/\b[AÁ]gueda/, place:/Barra.{0,3}Man[sz]a/i, father:/Ba[sz]ilio de Sou/i};
-window.__hits={}; window.__snips={}; for(const k in window.__T) window.__hits[k]=[];
-window.__sweep=async(pages)=>{for(let k=0;k<pages;k++){
-  if(window.__off>=900){window.__ceiling=true;break}        // ★ stop at the ceiling
-  const j=await window.__q(window.__P,100,window.__off);
-  const es=j.entries||[]; if(!es.length){window.__done=true;break}
-  for(const e of es){const t=String(e.content.textDocument||'');
-    for(const key in window.__T){const m=t.search(window.__T[key]);
-      if(m>=0){window.__hits[key].push(e.id+' '+e.content.recordDate);
-        window.__snips[key+'||'+e.id]={ti:e.content.title, w:t.slice(Math.max(0,m-170),m+190)}}}}
-  window.__off+=100; await new Promise(r=>setTimeout(r,110));} return 1};
-```
-
-**Capture the snippet on the first pass** — storing only arks means re-fetching to read the hits.
-**Count DISTINCT arks, not hits**: dedupe with a `Set` before reporting any number.
-
-⚠ **Co-occurrence is only meaningful in a narrative document.** Catalogue and finding-aid pages list
-dozens of unrelated cases — one page held three different jurisdictions' probate entries — so two
-terms on such a page mean nothing. Check `recordType`/`title` before treating a hit as a link.
+**Moved to `references/facets-and-cooccurrence.md`.** Read it when you test whether a corpus covers a town, or need two terms to co-occur.
 
 ## Traps
 
-- ⛔ **The paging ceiling** and **the adjacency/highlight issue** above — the two most dangerous
-  things here, because both fail silently.
-- ⛔ **Never grep a bare name fragment.** `/gueda/i` matches **"Bangueda"** — OCR for *Benguela*;
-  `/dos Reis/` matches **"Angra dos Reis"**, a município with 12,327 hits. **A place or an origin
-  term can contain the letters of your person's name.** Anchor with `\b`, include the initial, and
-  re-read every hit's context before counting it. The same trap works inside a name:
-  `/Lina Fernandes/` matched *Umbellina Fernandes*, so write `/\bLina Fernandes/`.
-- ⛔ **Deduplicate before reporting leads.** Records were filmed in duplicate, sometimes triplicate.
-  Four arks collapsed to two documents; eight to four people. Compare `textDocument` — identical or
-  near-identical text, or a shared film prefix, means one record. (Separately, duplicate filming is
-  why a page missing from one filming may be readable in another.)
-- ⛔ **`f.recordCountry` breaks both the full-text and catalogue endpoints.** Never use it.
-- ⛔ **`q.anyPlace` does not constrain full-text search** — it filters only *indexed* records.
-- ★ **Scoping to one film works:** `&q.groupName=<DGS>` or `&f.groupName=<DGS>` (tested 15 Nov 2026: «"Barão do Rio Claro"» 247 → 35 with either). ⛔ **A wrong DGS returns 0, not an error.** A mistyped film number (106… for 105…) once produced a "film scoping doesn't work" note that voided a negative. Take the DGS from the viewer («Film # …»), not from notes, and run one phrase you know is on that film before trusting a scoped zero.
-- ⛔⛔ **`f.recordYear0` is NOT a lower bound — it selects a CENTURY BUCKET.** `f.recordYear0=1800`
-  means *the 1800s only* and silently drops everything from 1900 on. Measured: `"Agueda"` across
-  three collections = **1,149** with it and **9,784** without; the 1900 bucket alone held 6,143
-  documents that every sweep had missed. The Year facet says so openly, returning buckets
-  `1600/1700/1800/1900/2000`. Use it **deliberately as a partition key**, one century per slice,
-  and **never as "from year X onward"**. Filter by exact year after the fact, in your own code.
-- ⛔ **Before you trust any filter, take a document you KNOW is in the corpus and confirm the filter
-  returns it.** A 1963 document in collection 1582573 returned 0 filtered and 1 unfiltered;
-  `"Manoel Antonio Moreira"` in the 1800s bucket dropped **both** known 1827/1833 acts. A filter
-  that silently drops a century is indistinguishable from a thorough search — the sweep *reports
-  itself complete either way*. One positive control costs one call and is the only thing standing
-  between you and a confident false negative.
-- ⚠ **A sweep inherits whatever was in `window.__C` when it ran.** When you report a negative, report
-  the filter string with it. "Nothing found" without the filter is not a finding.
-- ⚠ **The index date can be the EVENT date, not the document's.** A certificate indexed 1846 proved
-  to be an 1856 document quoting an 1846 birth. Don't filter by year on that assumption.
-- ⚠ **Verify the collection's real name** from `collectionTitle`. A collection labelled for one record
-  type is often an umbrella holding several — probate, civil registration and parish books together.
-- ⚠ In the UI, result lists **lazy-load**: `count=50` does not put 50 cards in the DOM. Use the API,
-  or scroll. Read the total from the header `Filtered Search Results (N)`, never a loose
-  `\d+ results` regex.
+**Moved to `references/traps.md`.** Read it before you report any count or any zero from a sweep.
 
 ## ⛔ Building the name test
 
@@ -285,52 +204,8 @@ Related habits:
 
 ## Coverage outside Rio de Janeiro (measured Nov 2026)
 
-Control words per place facet (`baptizei` / `baptisei` / `matrimonio` / `falleceu`). Check these before
-reading any zero as absence.
-
-| Region | Full-text reach | Watch for |
-|---|---|---|
-| MG, Triângulo (Uberaba, Uberlândia, Indianópolis, Monte Alegre, Sacramento, Araguari) | good from c.1865; patchy before | Uberlândia's "Bapt 1855–70" is a **slave register**; Indianópolis has only 1823–34 and 1836–44 before 1868 |
-| MG, Itabirito / Moeda / Belo Vale | 1700s thin or **0** | Itabirito's 18th-c. baptisms start in 1795 |
-| SP, Cajuru | baptisms 1856–1919 | |
-| SP, Mococa | **nothing before 1929** (civil 1929–54) | |
-| MS (whole state) | ⛔ **19th c. dark**: `baptizei` 0; Campo Grande = civil 1979–2015 only | see below: it IS indexed |
-| Basilicata | Genzano Tribunale 1866–1910 ≈12k docs; Oppido's State Archive registers OCR'd, Genzano's **not** | facet stops at the province |
-| Portugal | heavy, every district | 1700s name hits are dominated by Braga/Lisbon worthiness and blood-purity files |
-
-★★ **Dark in full text ≠ unsearchable.** A place can be dark here and fully **indexed**: MS civil
-registration 1875–2019 is in `/service/search/hr/v2/personas` (`q.deathLikePlace`, parents'
-names). One indexed search for a wife's own death settled a disputed parentage that full text could
-never reach. **Run the indexed search before calling a place dark.**
-
-```js
-// indexed search: same-origin, bearer = the fssessionid cookie; count=100, page with offset
-const r = await fetch('/service/search/hr/v2/personas?count=100&offset=0'
-  + '&q.givenName=Maria%20Custodia&q.surname=Oliveira'
-  + '&q.deathLikePlace=Mato%20Grosso%20do%20Sul%2C%20Brasil&q.deathLikeDate.from=1904&q.deathLikeDate.to=1960',
-  {headers:{accept:'application/json', authorization:'Bearer '+tok}}).then(r=>r.json());
-// r.entries[].id = persona id; .content.gedcomx = persons (one has principal:true), facts, relationships
-// also: q.fatherGivenName/q.fatherSurname/q.motherGivenName/q.motherSurname, q.spouseGivenName/q.spouseSurname
-// full record + image ark: GET /platform/records/personas/<id>  (accept application/x-gedcomx-v1+json)
-```
-
-- ⛔ **`results` is fuzzy and huge** (27,000 for one couple). Filter client-side: keep entries whose
-  **principal** name matches, and whose first place matches the jurisdiction.
-- ★ **Search each spouse's own death by name**, not only the children's records. Children's records
-  repeat the parents' names; only a person's own death or marriage names *their* parents.
-- An indexed age can be badly wrong (a woman married c.1881 was indexed "born 1883" from an age of 69
-  given by a non-relative). Test identity on the parents, the place and the marital status instead.
-
-⚠ `content.title` carries the **film's start year**, not the event's. OCR misreads years
-(1872 → "1892", 1864 → "1862"), so take the date from the image.
+**Moved to `references/coverage.md`.** Read it when the search is outside Rio de Janeiro, or when you triage hits without opening the viewer.
 
 ## Triage without opening the viewer
 
-`textDocument` is the whole page, so most candidates can be killed or kept from the search result
-alone: check the date against the person's known life span, the jurisdiction against where they
-lived, and the named relatives against the known family. ★ **Filiation is often the fastest
-discriminator** — someone foreign-born appears with *parents unknown*, so a namesake with named
-parents is excluded on sight.
-
-Open the image only for a candidate that survives all three. **Record each rejection with its
-reason**, so the next session doesn't re-open it.
+**Moved to `references/coverage.md`.** Read it when the search is outside Rio de Janeiro, or when you triage hits without opening the viewer.
